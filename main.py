@@ -29,6 +29,8 @@ for _i in range(16):
     NEIGHBORS.append(tuple((_r + dr) * 4 + (_c + dc)
                            for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
                            if 0 <= _r + dr < 4 and 0 <= _c + dc < 4))
+# (neighbour cell, its nibble shift) per blank cell, for the hot loop.
+MOVES = [tuple((nb, 4 * nb) for nb in NEIGHBORS[i]) for i in range(16)]
 GOAL = sum((i + 1) << (4 * i) for i in range(15))
 MASK20 = (1 << 20) - 1
 
@@ -97,28 +99,31 @@ def solve(board):
     cur = heuristic(p0, p1, p2) * 128 + 127
     buckets[cur].append((state, blank, p0, p1, p2, 0))
     closed = {state: 0}
+    closed_get = closed.get
+    moves = MOVES
+    d0, d1, d2 = D0, D1, D2
     while True:
         bucket = buckets[cur]
         if not bucket:
             cur += 1
             continue
         state, blank, p0, p1, p2, g = bucket.pop()
-        if closed.get(state, 999) < g:
+        if closed_get(state, 999) < g:
             continue
         if state == GOAL:
             return g
         ng = g + 1
         shift_blank = 4 * blank
-        for nb in NEIGHBORS[blank]:
-            tile = (state >> (4 * nb)) & 15
-            ns = state - (tile << (4 * nb)) + (tile << shift_blank)
-            if closed.get(ns, 999) <= ng:
+        for nb, shift_nb in moves[blank]:
+            tile = (state >> shift_nb) & 15
+            ns = state - (tile << shift_nb) + (tile << shift_blank)
+            if closed_get(ns, 999) <= ng:
                 continue
             closed[ns] = ng
             idx = (tile << 8) | (blank << 4) | nb
-            q0 = p0 + D0[idx]
-            q1 = p1 + D1[idx]
-            q2 = p2 + D2[idx]
+            q0 = p0 + d0[idx]
+            q1 = p1 + d1[idx]
+            q2 = p2 + d2[idx]
             # heuristic(q0, q1, q2) inlined: this runs per child node.
             s0 = (T0[q0 & MASK20] + T1[(q0 >> 20) & MASK20]
                   + T2[(q0 >> 40) & MASK20] + T3[(q0 >> 60) & MASK20])

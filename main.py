@@ -90,8 +90,11 @@ def solve(board):
         state |= t << (4 * i)
     blank = pos[0]
     p0, p1, p2 = packed
-    buckets = [[] for _ in range(200)]
-    cur = heuristic(p0, p1, p2)
+    # Bucket index f*128 + (127-g): within one f, deeper nodes (larger
+    # g, smaller h) pop first.  The f-plateau is huge in this puzzle,
+    # and diving along it cuts expansions roughly in half.
+    buckets = [[] for _ in range(200 * 128)]
+    cur = heuristic(p0, p1, p2) * 128 + 127
     buckets[cur].append((state, blank, p0, p1, p2, 0))
     closed = {state: 0}
     while True:
@@ -116,10 +119,10 @@ def solve(board):
             q0 = p0 + D0[idx]
             q1 = p1 + D1[idx]
             q2 = p2 + D2[idx]
-            f = ng + heuristic(q0, q1, q2)
-            buckets[f].append((ns, nb, q0, q1, q2, ng))
-            if f < cur:
-                cur = f
+            bi = (ng + heuristic(q0, q1, q2)) * 128 + (127 - ng)
+            buckets[bi].append((ns, nb, q0, q1, q2, ng))
+            if bi < cur:
+                cur = bi
 
 
 def main():

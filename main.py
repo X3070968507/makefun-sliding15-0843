@@ -119,7 +119,15 @@ def solve(board):
             q0 = p0 + D0[idx]
             q1 = p1 + D1[idx]
             q2 = p2 + D2[idx]
-            bi = (ng + heuristic(q0, q1, q2)) * 128 + (127 - ng)
+            # heuristic(q0, q1, q2) inlined: this runs per child node.
+            s0 = (T0[q0 & MASK20] + T1[(q0 >> 20) & MASK20]
+                  + T2[(q0 >> 40) & MASK20] + T3[(q0 >> 60) & MASK20])
+            s1 = (T4[q1 & MASK20] + T5[(q1 >> 20) & MASK20]
+                  + T6[(q1 >> 40) & MASK20] + T7[(q1 >> 60) & MASK20])
+            s2 = (T8[q2 & MASK20] + T9[(q2 >> 20) & MASK20]
+                  + T10[(q2 >> 40) & MASK20] + T11[(q2 >> 60) & MASK20])
+            h = s0 if s0 >= s1 and s0 >= s2 else (s1 if s1 >= s2 else s2)
+            bi = (ng + h) * 128 + (127 - ng)
             buckets[bi].append((ns, nb, q0, q1, q2, ng))
             if bi < cur:
                 cur = bi
